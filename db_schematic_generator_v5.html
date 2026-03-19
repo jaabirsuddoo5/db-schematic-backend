@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DB Schematic Generator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{--bg:#0f1117;--s:#1a1d27;--s2:#232733;--bd:#2e3345;--t:#e8eaf0;--td:#8b90a0;--ac:#4a9eff;--gn:#34d399;--rd:#f87171;--r:8px;--pur:#7c5aff}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t);min-height:100vh}
+
+/* ── LOGIN SCREEN ── */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{background:var(--s);border:1px solid var(--bd);border-radius:16px;padding:40px;width:100%;max-width:380px;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.login-logo{text-align:center;margin-bottom:32px}
+.login-logo h1{font-size:24px;font-weight:700;letter-spacing:-.5px}.login-logo h1 span{color:var(--ac)}
+.login-logo p{font-size:12px;color:var(--td);margin-top:4px}
+.login-field{margin-bottom:16px}
+.login-field label{display:block;font-size:11px;font-weight:600;color:var(--td);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+.login-field input{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;color:var(--t);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:.15s}
+.login-field input:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(74,158,255,.1)}
+.login-err{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--rd);margin-bottom:16px;display:none}
+.login-err.show{display:block}
+.btn-login{width:100%;padding:12px;font-size:14px;font-weight:700;background:linear-gradient(135deg,var(--ac),var(--pur));color:#fff;border:none;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.2s;margin-top:4px}
+.btn-login:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(74,158,255,.3)}
+.btn-login:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.login-sub{text-align:center;font-size:11px;color:var(--td);margin-top:20px}
+
+/* ── MAIN APP ── */
+.app{display:none}
+.hdr{background:var(--s);border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;align-items:center;justify-content:space-between}
+.hdr h1{font-size:17px;font-weight:700}.hdr h1 span{color:var(--ac)}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.hdr-user{font-size:12px;color:var(--td);font-family:'JetBrains Mono',monospace;background:var(--s2);padding:4px 10px;border-radius:5px;border:1px solid var(--bd)}
+.hdr-user span{color:var(--t);font-weight:600}
+.hdr-exp{font-size:10px;color:var(--td);font-family:'JetBrains Mono',monospace}
+.btn-logout{padding:5px 12px;font-size:11px;font-weight:600;background:transparent;color:var(--td);border:1px solid var(--bd);border-radius:5px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.btn-logout:hover{border-color:var(--rd);color:var(--rd)}
+.v{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--td);background:var(--s2);padding:3px 8px;border-radius:4px}
+
+.wrap{display:flex;gap:16px;padding:16px;max-width:1600px;margin:0 auto}
+.left{flex:0 0 600px;max-height:calc(100vh - 62px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bd) transparent}
+.right{flex:1;position:sticky;top:78px;align-self:flex-start}
+
+/* TAB STRIP */
+.tab-strip{display:flex;align-items:center;gap:4px;margin-bottom:12px;background:var(--s);border:1px solid var(--bd);border-radius:var(--r);padding:6px 8px;flex-wrap:wrap}
+.tab{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid transparent;cursor:pointer;font-size:12px;font-weight:500;color:var(--td);background:transparent;transition:all .15s;white-space:nowrap}
+.tab:hover{background:var(--s2);color:var(--t)}
+.tab.active{background:var(--s2);border-color:var(--ac);color:var(--t);font-weight:700;box-shadow:0 0 0 1px rgba(74,158,255,.15),inset 0 0 12px rgba(74,158,255,.06)}
+.tab .tab-name{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.tab .tab-count{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--td);background:var(--bg);padding:1px 5px;border-radius:3px;border:1px solid var(--bd)}
+.tab.active .tab-count{border-color:rgba(74,158,255,.3);color:var(--ac)}
+.tab .tab-x{width:16px;height:16px;display:flex;align-items:center;justify-content:center;border-radius:3px;font-size:10px;color:var(--td);opacity:0;transition:.15s;flex-shrink:0;cursor:pointer;margin-left:2px}
+.tab:hover .tab-x{opacity:1}.tab .tab-x:hover{background:rgba(248,113,113,.15);color:var(--rd)}
+.tab-add{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;border:1px dashed var(--bd);cursor:pointer;color:var(--td);font-size:16px;transition:.15s;background:transparent;flex-shrink:0}
+.tab-add:hover{border-color:var(--ac);color:var(--ac);background:rgba(74,158,255,.07)}
+.tab-actions{display:flex;gap:4px;margin-left:auto;flex-shrink:0}
+.tab-dup{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:5px;border:1px solid var(--bd);background:transparent;color:var(--td);font-size:10px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.tab-dup:hover{border-color:var(--ac);color:var(--ac)}
+
+/* SECTIONS */
+.sec{background:var(--s);border:1px solid var(--bd);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+.sec-h{background:var(--s2);padding:10px 14px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--td);border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center}
+.sec-b{padding:12px}
+.fr{display:flex;gap:8px;margin-bottom:8px;align-items:end;flex-wrap:wrap}
+.fg{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.fg label{font-size:10px;font-weight:600;color:var(--td);text-transform:uppercase;letter-spacing:.3px}
+input,select{background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:7px 10px;color:var(--t);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--ac)}select{cursor:pointer}
+.tgl{display:flex;gap:16px;margin-bottom:8px}
+.tgl label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;font-weight:500}
+.tgl input[type=checkbox]{width:32px;height:18px;appearance:none;background:var(--bd);border-radius:9px;position:relative;cursor:pointer;transition:.2s;border:none;padding:0;flex-shrink:0}
+.tgl input:checked{background:var(--ac)}
+.tgl input::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;background:#fff;border-radius:50%;transition:.2s}
+.tgl input:checked::after{transform:translateX(14px)}
+
+/* RCD GROUPS */
+.rg{background:var(--bg);border:1px solid var(--bd);border-radius:var(--r);margin-bottom:8px;transition:border-color .15s}
+.rg:hover{border-color:rgba(74,158,255,.2)}
+.rg-h{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--s2);border-bottom:1px solid var(--bd);flex-wrap:wrap;gap:6px;border-radius:var(--r) var(--r) 0 0}
+.rg-h .rt{font-size:12px;font-weight:600}
+.rg-b{padding:8px}
+.cr{display:grid;grid-template-columns:95px 55px 1fr 95px 90px 28px;gap:4px;align-items:center;margin-bottom:4px}
+.cr select,.cr input{padding:5px 6px;font-size:11px}
+.ch{display:grid;grid-template-columns:95px 55px 1fr 95px 90px 28px;gap:4px;margin-bottom:4px;padding:0 0 4px;border-bottom:1px solid var(--bd)}
+.ch span{font-size:9px;font-weight:600;color:var(--td);text-transform:uppercase}
+.btn{padding:6px 12px;border:none;border-radius:5px;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:.15s}
+.btn-ac{background:var(--ac);color:#fff}.btn-ac:hover{background:#5aadff}
+.btn-rd{background:transparent;color:var(--rd);border:1px solid rgba(248,113,113,.4);padding:4px 8px;font-size:10px;border-radius:4px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:.15s}
+.btn-rd:hover{background:rgba(248,113,113,.1)}
+.btn-gh{background:var(--s2);color:var(--t);border:1px solid var(--bd);font-size:10px;padding:4px 8px;border-radius:4px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:.15s}
+.btn-gh:hover{border-color:var(--ac);color:var(--ac)}
+.btn-rm{width:26px;height:26px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--bd);border-radius:4px;color:var(--rd);cursor:pointer;font-size:13px;transition:.15s}
+.btn-rm:hover{background:rgba(248,113,113,.1);border-color:var(--rd)}
+.em-btn{padding:3px 9px;font-size:9px;font-weight:700;border-radius:10px;border:1px solid var(--bd);background:transparent;color:var(--td);cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s;letter-spacing:.3px;text-transform:uppercase}
+.em-btn.on{background:rgba(74,158,255,.15);border-color:var(--ac);color:var(--ac)}
+.em-btn:hover{border-color:var(--ac);color:var(--ac)}
+.acts{display:flex;gap:6px;margin-top:6px}
+.ns{display:inline-flex;border:1px solid var(--bd);border-radius:4px;overflow:hidden}
+.ns button{padding:3px 8px;font-size:10px;font-family:'DM Sans',sans-serif;border:none;cursor:pointer;background:var(--bg);color:var(--td);transition:.15s}
+.ns button.on{background:var(--ac);color:#fff}
+.board-em-btn{padding:3px 10px;font-size:10px;font-weight:600;border-radius:5px;border:1px solid var(--bd);background:transparent;color:var(--td);cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.board-em-btn.on{background:rgba(74,158,255,.15);border-color:var(--ac);color:var(--ac)}
+.board-em-btn:hover{border-color:var(--ac);color:var(--ac)}
+
+/* GENERATE BAR */
+.gen{background:var(--s);border:1px solid var(--bd);border-radius:var(--r);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.gen .info{font-size:11px;color:var(--td);font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.gen-btns{display:flex;gap:6px;flex-shrink:0}
+.btn-exp{padding:8px 16px;font-size:12px;font-weight:700;background:var(--s2);color:var(--t);border:1px solid var(--bd);border-radius:7px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.2s}
+.btn-exp:hover{border-color:var(--ac);color:var(--ac);transform:translateY(-1px)}
+.btn-gen{padding:8px 20px;font-size:12px;font-weight:700;background:linear-gradient(135deg,var(--ac),var(--pur));color:#fff;border:none;border-radius:7px;cursor:pointer;transition:.2s;font-family:'DM Sans',sans-serif}
+.btn-gen:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(74,158,255,.3)}
+
+/* PREVIEW */
+.preview-box{background:var(--s);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}
+.preview-box svg{width:100%;background:#1a1d27}
+
+/* EXPIRY WARNING BANNER */
+.exp-banner{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);border-radius:var(--r);padding:10px 14px;margin-bottom:12px;font-size:12px;color:#fbbf24;display:none}
+.exp-banner.show{display:block}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- LOGIN SCREEN                              -->
+<!-- ══════════════════════════════════════════ -->
+<div class="login-wrap" id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <h1><span>DB</span> Schematic Generator</h1>
+      <p>Sign in to your account</p>
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <div class="login-field">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="Enter username" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn-login" id="loginBtn" onclick="doLogin()">Sign In</button>
+    <p class="login-sub">Access is managed by your administrator</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- MAIN APP                                  -->
+<!-- ══════════════════════════════════════════ -->
+<div class="app" id="appScreen">
+  <div class="hdr">
+    <h1><span>DB</span> Schematic Generator</h1>
+    <div class="hdr-right">
+      <span class="hdr-user">Signed in as <span id="hdrName"></span></span>
+      <span class="hdr-exp" id="hdrExp"></span>
+      <span class="v">v5.0</span>
+      <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="left">
+      <div class="exp-banner" id="expBanner"></div>
+      <div class="tab-strip" id="tabStrip"></div>
+      <div class="sec">
+        <div class="sec-h" id="bsHead">Board Setup</div>
+        <div class="sec-b" id="bSetup"></div>
+      </div>
+      <div class="sec">
+        <div class="sec-h" style="display:block">RCD Groups &amp; Circuits</div>
+        <div class="sec-b">
+          <div id="rG"></div>
+          <div class="acts"><button class="btn btn-ac" onclick="aG()">+ Add RCD Group</button></div>
+        </div>
+      </div>
+      <div class="gen">
+        <span class="info" id="st">0 groups, 0 circuits</span>
+        <div class="gen-btns">
+          <button class="btn-exp" onclick="exportActive()">Export Active</button>
+          <button class="btn-gen" onclick="exportAll()">Export All Boards</button>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="preview-box">
+        <div class="sec-h" style="display:block">Live Preview</div>
+        <div id="pv" style="padding:8px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ CONFIG ============
+// Change this to your Render backend URL after deploying
+const API = 'https://YOUR-RENDER-APP.onrender.com';
+
+// ============ AUTH ============
+let TOKEN = localStorage.getItem('dbs_token') || null;
+let CURRENT_USER = null;
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginErr');
+  const btn = document.getElementById('loginBtn');
+  err.classList.remove('show');
+  if (!username || !password) { showErr('Please enter username and password.'); return; }
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  try {
+    const res = await fetch(API + '/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) { showErr(data.error || 'Login failed.'); return; }
+    TOKEN = data.token;
+    CURRENT_USER = data.user;
+    localStorage.setItem('dbs_token', TOKEN);
+    startApp();
+  } catch (e) {
+    showErr('Cannot reach server. Check your connection.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Sign In';
+  }
+}
+
+function showErr(msg) {
+  const err = document.getElementById('loginErr');
+  err.textContent = msg;
+  err.classList.add('show');
+}
+
+function doLogout() {
+  TOKEN = null; CURRENT_USER = null;
+  localStorage.removeItem('dbs_token');
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+async function verifyToken() {
+  if (!TOKEN) return false;
+  try {
+    const res = await fetch(API + '/api/auth/me', {
+      headers: { 'Authorization': 'Bearer ' + TOKEN }
+    });
+    if (!res.ok) { TOKEN = null; localStorage.removeItem('dbs_token'); return false; }
+    CURRENT_USER = await res.json();
+    return true;
+  } catch { return false; }
+}
+
+function startApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display = 'block';
+  // Set header info
+  document.getElementById('hdrName').textContent = CURRENT_USER.name || CURRENT_USER.username;
+  document.getElementById('hdrExp').textContent = 'Expires: ' + CURRENT_USER.endDate;
+  // Warn if expiry within 14 days
+  const daysLeft = Math.ceil((new Date(CURRENT_USER.endDate) - new Date()) / (1000 * 60 * 60 * 24));
+  if (daysLeft <= 14) {
+    const banner = document.getElementById('expBanner');
+    banner.textContent = `Your subscription expires in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (${CURRENT_USER.endDate}). Contact your administrator to renew.`;
+    banner.classList.add('show');
+  }
+  // Init app if not already done
+  if (BOARDS[0].groups.length === 0) { aG(); }
+  rr();
+}
+
+// On page load -- try to restore session
+window.addEventListener('load', async () => {
+  if (TOKEN) {
+    const valid = await verifyToken();
+    if (valid) { startApp(); return; }
+  }
+  document.getElementById('loginScreen').style.display = 'flex';
+});
+
+// ============ CONSTANTS ============
+const DF={
+'Lighting Circuit':{p:'L',m:'1P+N10A',c:'3C 1.5mm2',ct:'PVC/PVC/Cu'},
+'Socket Circuit':{p:'S',m:'1P+N16A',c:'3C 2.5mm2',ct:'PVC/PVC/Cu'},
+'Air Conditioning':{p:'AC',m:'1P+N16A',c:'3C 2.5mm2',ct:'PVC/PVC/Cu'},
+'Induction Plate':{p:'C',m:'1P+N25A',c:'3C 4mm2',ct:'PVC/PVC/Cu'},
+'Electric Boiler':{p:'B',m:'1P+N20A',c:'3C 2.5mm2',ct:'PVC/PVC/Cu'},
+'Oven':{p:'C',m:'1P+N32A',c:'3C 6mm2',ct:'PVC/PVC/Cu'},
+'Swimming Pool':{p:'SP',m:'1P+N20A',c:'3C 2.5mm2',ct:'PVC/PVC/Cu'},
+'Plunge Pool':{p:'PP',m:'1P+N20A',c:'3C 2.5mm2',ct:'PVC/PVC/Cu'},
+'External Lighting Circuit':{p:'EXL',m:'1P+N10A',c:'3C 1.5mm2',ct:'PVC/PVC/Cu'},
+'External Lighting':{p:'EXL',m:'1P+N10A',c:'3C 1.5mm2',ct:'PVC/PVC/Cu'},
+'Motorised Gate':{p:'MG',m:'1P+N20A',c:'3C 2.5mm2',ct:'PVC/PVC/Cu'},
+'CCTV':{p:'CCTV',m:'1P+N16A',c:'3C 2.5mm2',ct:'PVC/PVC/Cu'},
+'Roller Shutter Carport':{p:'RS',m:'1P+N20A',c:'3C 2.5mm2',ct:'PVC/PVC/Cu'},
+'Water Pump':{p:'WP',m:'3P+N25A',c:'5C 4mm2',ct:'PVC/PVC/Cu'},
+'Technical Room':{p:'TR',m:'1P+N10A',c:'3C 1.5mm2',ct:'PVC/PVC/Cu'},
+'Spare':{p:'SP',m:'1P+N20A',c:'3C 2.5mm2',ct:'PVC/PVC/Cu'}};
+const DS=Object.keys(DF);
+const MR=['1P+N6A','1P+N10A','1P+N16A','1P+N20A','1P+N25A','1P+N32A','1P+N40A','1P+N63A','3P+N6A','3P+N10A','3P+N16A','3P+N20A','3P+N25A','3P+N32A','3P+N40A','3P+N63A'];
+const CS=['3C 1.5mm2','3C 2.5mm2','3C 4mm2','3C 6mm2','3C 10mm2','3C 16mm2','5C 4mm2','5C 6mm2','5C 16mm2'];
+const RR=['2P 20A','2P 25A','2P 32A','2P 40A','2P 63A','4P 25A','4P 32A'];
+const IR=['2P 63A','2P 40A','2P 25A','4P 25A','4P 32A','4P 63A'];
+const SC=['3C x 16mm2 Cu PVC/SWA/PVC','3C x 10mm2 Cu PVC/SWA/PVC','4C x 70mm2 Cu PVC/SWA/PVC','4C x 240mm2 Cu PVC/SWA/PVC','5C x 4mm2 Cu PVC/SWA/PVC','5C x 6mm2 Cu PVC/SWA/PVC','5C x 16mm2 Cu PVC/SWA/PVC'];
+const NRL=['2P 63A','2P 40A','4P 63A'];
+
+// ============ DATA MODEL ============
+function defBS(){return{name:'New Board',inc:'2P 63A',scbl:'3C x 16mm2 Cu PVC/SWA/PVC',spd:true,nc:false,ncr:'2P 63A'};}
+function defBoard(){return{em:false,bs:defBS(),groups:[]};}
+function deepCopy(o){return JSON.parse(JSON.stringify(o));}
+
+let BOARDS=[defBoard()];
+let AB=0;
+
+function board(){return BOARDS[AB];}
+function bs(){return BOARDS[AB].bs;}
+function groups(){return BOARDS[AB].groups;}
+
+// ============ BOARD MANAGEMENT ============
+function addBoard(){BOARDS.push(defBoard());AB=BOARDS.length-1;aG();rr();}
+
+function removeBoard(i){
+  let tc=BOARDS[i].groups.reduce((s,g)=>s+g.ccts.length,0);
+  if(tc>0&&!confirm('Remove "'+BOARDS[i].bs.name+'"? It has '+tc+' circuit(s).'))return;
+  BOARDS.splice(i,1);
+  if(BOARDS.length===0)BOARDS.push(defBoard());
+  if(AB>=BOARDS.length)AB=BOARDS.length-1;
+  rn();rr();
+}
+
+function dupBoard(){
+  let copy=deepCopy(BOARDS[AB]);
+  copy.bs.name=copy.bs.name+' Copy';
+  copy.em=false;copy.groups.forEach(g=>g.em=false);
+  BOARDS.splice(AB+1,0,copy);AB=AB+1;
+  rn();rr();
+}
+
+function switchTab(i){AB=i;rr();}
+
+// ============ GROUP / CIRCUIT MANAGEMENT ============
+function mc(d){let f=DF[d]||DF['Lighting Circuit'];return{mcb:f.m,cct:'',desc:d,cable:f.c,ctype:f.ct};}
+function aG(){groups().push({rat:'2P 25A',sen:'30mA',side:'ceb',em:false,ccts:[mc('Lighting Circuit')]});rn();rr();}
+function rG(i){groups().splice(i,1);rn();rr();}
+function aC(i){let g=groups()[i];let last=g.ccts.length>0?g.ccts[g.ccts.length-1].desc:'Lighting Circuit';g.ccts.push(mc(last));rn();rr();}
+function rC(i,j){groups()[i].ccts.splice(j,1);rn();rr();}
+function oD(i,j,v){let f=DF[v];let c=groups()[i].ccts[j];if(f){c.mcb=f.m;c.cable=f.c;c.ctype=f.ct;}c.desc=v;rn();rr();}
+
+function rn(){
+  BOARDS.forEach(b=>{
+    let ct={};
+    b.groups.forEach(g=>{g.ccts.forEach(c=>{let f=DF[c.desc];let p=f?f.p:'X';ct[p]=(ct[p]||0)+1;c.cct=p+ct[p];});});
+  });
+}
+
+// ============ RENDER ============
+function rr(){renderTabs();renderBoardSetup();renderGroups();updateStatus();updatePreview();}
+
+function renderTabs(){
+  let h='';
+  BOARDS.forEach((b,i)=>{
+    let tc=b.groups.reduce((s,g)=>s+g.ccts.length,0);
+    h+=`<div class="tab${i===AB?' active':''}" onclick="switchTab(${i})">`;
+    h+=`<span class="tab-name">${esc(b.bs.name)}</span>`;
+    h+=`<span class="tab-count">${tc}</span>`;
+    if(BOARDS.length>1)h+=`<span class="tab-x" onclick="event.stopPropagation();removeBoard(${i})">&#x2715;</span>`;
+    h+='</div>';
+  });
+  h+=`<button class="tab-add" onclick="addBoard()" title="Add Board">+</button>`;
+  h+=`<div class="tab-actions"><button class="tab-dup" onclick="dupBoard()">&#x2398; Duplicate</button></div>`;
+  document.getElementById('tabStrip').innerHTML=h;
+}
+
+function renderBoardSetup(){
+  let b=board(),s=bs(),em=b.em;
+  document.getElementById('bsHead').innerHTML=`<span>Board Setup</span><button class="board-em-btn${em?' on':''}" onclick="BOARDS[AB].em=!BOARDS[AB].em;rr()">${em?'Dropdown Mode':'Edit Mode'}</button>`;
+  let bh='';
+  bh+=`<div class="fr"><div class="fg" style="flex:2"><label>Board Name</label><input value="${esc(s.name)}" oninput="bs().name=this.value;renderTabs();updatePreview()"></div>`;
+  if(em){
+    bh+=`<div class="fg"><label>Incomer Rating</label><input value="${esc(s.inc)}" oninput="bs().inc=this.value;updatePreview()"></div></div>`;
+    bh+=`<div class="fr"><div class="fg"><label>Supply Cable</label><input value="${esc(s.scbl)}" oninput="bs().scbl=this.value;updatePreview()"></div></div>`;
+  } else {
+    bh+=`<div class="fg"><label>Incomer Rating</label><select onchange="bs().inc=this.value;updatePreview()">${IR.map(r=>`<option ${s.inc===r?'selected':''}>${r}</option>`).join('')}</select></div></div>`;
+    bh+=`<div class="fr"><div class="fg"><label>Supply Cable</label><select onchange="bs().scbl=this.value;updatePreview()">${SC.map(r=>`<option ${s.scbl===r?'selected':''}>${r}</option>`).join('')}</select></div></div>`;
+  }
+  bh+=`<div class="tgl"><label><input type="checkbox" ${s.spd?'checked':''} onchange="bs().spd=this.checked;rr()"><span>SPD</span></label>`;
+  bh+=`<label><input type="checkbox" ${s.nc?'checked':''} onchange="bs().nc=this.checked;rr()"><span>Genset NC</span></label></div>`;
+  if(s.nc){
+    if(em){bh+=`<div class="fr"><div class="fg" style="flex:0 0 180px"><label>NC Rating</label><input value="${esc(s.ncr)}" oninput="bs().ncr=this.value;updatePreview()"></div></div>`;}
+    else{bh+=`<div class="fr"><div class="fg" style="flex:0 0 180px"><label>NC Rating</label><select onchange="bs().ncr=this.value;updatePreview()">${NRL.map(r=>`<option ${s.ncr===r?'selected':''}>${r}</option>`).join('')}</select></div></div>`;}
+  }
+  document.getElementById('bSetup').innerHTML=bh;
+}
+
+function renderGroups(){
+  let nc=bs().nc,h='';
+  groups().forEach((g,i)=>{
+    let gem=g.em;
+    h+=`<div class="rg"><div class="rg-h"><span class="rt">RCD ${i+1}</span><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">`;
+    if(nc)h+=`<div class="ns"><button class="${g.side==='ceb'?'on':''}" onclick="groups()[${i}].side='ceb';rr()">CEB</button><button class="${g.side==='genset'?'on':''}" onclick="groups()[${i}].side='genset';rr()">Genset</button></div>`;
+    if(gem){
+      h+=`<input value="${esc(g.rat)}" oninput="groups()[${i}].rat=this.value;updatePreview()" style="width:90px;padding:3px 6px;font-size:11px">`;
+      h+=`<input value="${esc(g.sen)}" oninput="groups()[${i}].sen=this.value;updatePreview()" style="width:70px;padding:3px 6px;font-size:11px">`;
+    } else {
+      h+=`<select onchange="groups()[${i}].rat=this.value;updatePreview()" style="padding:3px 6px;font-size:11px;width:90px">${RR.map(r=>`<option ${g.rat===r?'selected':''}>${r}</option>`).join('')}</select>`;
+      h+=`<select onchange="groups()[${i}].sen=this.value;updatePreview()" style="padding:3px 6px;font-size:11px;width:70px"><option ${g.sen==='30mA'?'selected':''}>30mA</option><option ${g.sen==='100mA'?'selected':''}>100mA</option><option ${g.sen==='300mA'?'selected':''}>300mA</option></select>`;
+    }
+    h+=`<button class="em-btn${gem?' on':''}" onclick="groups()[${i}].em=!groups()[${i}].em;rr()">${gem?'Dropdowns':'Edit'}</button>`;
+    h+=`<button class="btn-rd" onclick="rG(${i})">Remove</button>`;
+    h+=`</div></div><div class="rg-b">`;
+    h+=`<div class="ch"><span>MCB</span><span>CCT</span><span>Description</span><span>Cable Type</span><span>Cable Size</span><span></span></div>`;
+    g.ccts.forEach((c,j)=>{
+      h+=`<div class="cr">`;
+      if(gem){
+        h+=`<input value="${esc(c.mcb)}" onchange="groups()[${i}].ccts[${j}].mcb=this.value;updatePreview()" style="font-size:10px">`;
+        h+=`<input value="${esc(c.cct)}" onchange="groups()[${i}].ccts[${j}].cct=this.value;updatePreview()" style="text-align:center;font-size:10px">`;
+        h+=`<input value="${esc(c.desc)}" onchange="groups()[${i}].ccts[${j}].desc=this.value;updatePreview()" style="font-size:10px">`;
+        h+=`<input value="${esc(c.ctype)}" onchange="groups()[${i}].ccts[${j}].ctype=this.value;updatePreview()" style="font-size:10px">`;
+        h+=`<input value="${esc(c.cable)}" onchange="groups()[${i}].ccts[${j}].cable=this.value;updatePreview()" style="font-size:10px">`;
+      } else {
+        h+=`<select onchange="groups()[${i}].ccts[${j}].mcb=this.value;updatePreview()" style="font-size:10px">${MR.map(r=>`<option ${c.mcb===r?'selected':''}>${r}</option>`).join('')}</select>`;
+        h+=`<input value="${esc(c.cct)}" readonly style="text-align:center;font-size:10px;color:var(--td)">`;
+        h+=`<select onchange="oD(${i},${j},this.value)" style="font-size:10px">${DS.map(d=>`<option ${c.desc===d?'selected':''}>${d}</option>`).join('')}</select>`;
+        h+=`<select onchange="groups()[${i}].ccts[${j}].ctype=this.value;updatePreview()" style="font-size:10px"><option ${c.ctype==='PVC/PVC/Cu'?'selected':''}>PVC/PVC/Cu</option><option ${c.ctype==='PVC/SWA/PVC'?'selected':''}>PVC/SWA/PVC</option></select>`;
+        h+=`<select onchange="groups()[${i}].ccts[${j}].cable=this.value;updatePreview()" style="font-size:10px">${CS.map(s=>`<option ${c.cable===s?'selected':''}>${s}</option>`).join('')}</select>`;
+      }
+      h+=`<button class="btn-rm" onclick="rC(${i},${j})">&#x2715;</button></div>`;
+    });
+    h+=`<button class="btn-gh" onclick="aC(${i})" style="margin-top:4px">+ Circuit</button>`;
+    h+='</div></div>';
+  });
+  document.getElementById('rG').innerHTML=h;
+}
+
+function updateStatus(){
+  let g=groups(),tc=g.reduce((s,x)=>s+x.ccts.length,0);
+  document.getElementById('st').textContent=`${g.length} groups, ${tc} circuits`;
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+
+// ============ LIVE PREVIEW ============
+function updatePreview(){
+  let s=bs(),G=groups();
+  let nc=s.nc,spd=s.spd;
+  let cG=G.filter(g=>!nc||g.side==='ceb'),gG=nc?G.filter(g=>g.side==='genset'):[];
+  let tot=G.reduce((x,g)=>x+g.ccts.length,0);
+  if(!tot){document.getElementById('pv').innerHTML='<p style="color:var(--td);padding:20px;font-size:12px">Add circuits to preview</p>';return;}
+  let W=600,rH=22,gH=10,svg=[],y=50;
+  let mX=320,tX=350,rX=200,rnX=230;
+  svg.push(`<rect x="${tX}" y="${y-12}" width="230" height="16" fill="none" stroke="#4a9eff" stroke-width="0.5"/>`);
+  svg.push(`<text x="${tX+5}" y="${y-2}" fill="#4a9eff" font-size="7">MCB | CCT | DESC | CABLE</text>`);
+  y+=16;
+  let fRY=null,lCY=y;
+  cG.forEach(g=>{let gy=y,mi=Math.floor(g.ccts.length/2);
+    g.ccts.forEach(c=>{
+      svg.push(`<rect x="${tX}" y="${y-9}" width="230" height="${rH-2}" fill="none" stroke="#3a3f52" stroke-width="0.5"/>`);
+      svg.push(`<text x="${tX+4}" y="${y+3}" fill="#8b90a0" font-size="6">${c.mcb} ${c.cct} ${c.desc.substring(0,12)} ${c.cable}</text>`);
+      svg.push(`<line x1="${mX-15}" y1="${y}" x2="${tX}" y2="${y}" stroke="#e8eaf0" stroke-width="0.5"/>`);
+      svg.push(`<line x1="${mX}" y1="${y}" x2="${mX+10}" y2="${y-5}" stroke="#e8eaf0" stroke-width="0.7"/>`);
+      svg.push(`<line x1="${mX+8}" y1="${y+4}" x2="${mX+14}" y2="${y-4}" stroke="#e8eaf0" stroke-width="0.5"/>`);
+      svg.push(`<line x1="${mX+14}" y1="${y+4}" x2="${mX+8}" y2="${y-4}" stroke="#e8eaf0" stroke-width="0.5"/>`);
+      y+=rH;});
+    let ry=gy+mi*rH;if(!fRY)fRY=ry;lCY=ry;
+    svg.push(`<line x1="${rX}" y1="${ry}" x2="${mX-15}" y2="${ry}" stroke="#e8eaf0" stroke-width="0.7"/>`);
+    svg.push(`<ellipse cx="${rX+50}" cy="${ry}" rx="6" ry="10" fill="none" stroke="#fb923c" stroke-width="0.7"/>`);
+    svg.push(`<text x="${rX+30}" y="${ry-14}" fill="#fbbf24" font-size="7" text-anchor="middle">${g.rat}</text>`);
+    svg.push(`<text x="${rX+30}" y="${ry+22}" fill="#34d399" font-size="6" text-anchor="middle">(${g.sen})</text>`);
+    if(g.ccts.length>1)svg.push(`<line x1="${mX-15}" y1="${gy}" x2="${mX-15}" y2="${gy+(g.ccts.length-1)*rH}" stroke="#e8eaf0" stroke-width="0.7"/>`);
+    y+=gH;});
+  if(fRY)svg.push(`<line x1="${rX}" y1="${fRY}" x2="${rX}" y2="${lCY}" stroke="#4a9eff" stroke-width="1"/>`);
+  let nY=null;
+  if(nc&&gG.length>0){y+=rH*2;nY=y;
+    svg.push(`<rect x="${rX+5}" y="${nY-8}" width="20" height="16" fill="none" stroke="#e8eaf0" stroke-width="0.7"/>`);
+    svg.push(`<text x="${rX+15}" y="${nY+3}" fill="#e8eaf0" font-size="5" text-anchor="middle">NC</text>`);
+    svg.push(`<text x="${rX+15}" y="${nY-12}" fill="#ff6b9d" font-size="6" text-anchor="middle">${s.ncr}</text>`);
+    if(lCY)svg.push(`<line x1="${rX}" y1="${lCY}" x2="${rX}" y2="${nY}" stroke="#4a9eff" stroke-width="1"/>`);
+    svg.push(`<line x1="${rX}" y1="${nY}" x2="${rnX}" y2="${nY}" stroke="#34d399" stroke-width="0.7"/>`);
+    svg.push(`<text x="${rX-5}" y="${nY+16}" fill="#fbbf24" font-size="5">Control Cable To Genset</text>`);
+    y+=rH*2;}
+  let fGY=null;
+  gG.forEach(g=>{let gy=y,mi=Math.floor(g.ccts.length/2);
+    g.ccts.forEach(c=>{
+      svg.push(`<rect x="${tX}" y="${y-9}" width="230" height="${rH-2}" fill="none" stroke="#3a3f52" stroke-width="0.5"/>`);
+      svg.push(`<text x="${tX+4}" y="${y+3}" fill="#8b90a0" font-size="6">${c.mcb} ${c.cct} ${c.desc.substring(0,12)} ${c.cable}</text>`);
+      svg.push(`<line x1="${mX-15}" y1="${y}" x2="${tX}" y2="${y}" stroke="#e8eaf0" stroke-width="0.5"/>`);
+      svg.push(`<line x1="${mX}" y1="${y}" x2="${mX+10}" y2="${y-5}" stroke="#e8eaf0" stroke-width="0.7"/>`);
+      svg.push(`<line x1="${mX+8}" y1="${y+4}" x2="${mX+14}" y2="${y-4}" stroke="#e8eaf0" stroke-width="0.5"/>`);
+      svg.push(`<line x1="${mX+14}" y1="${y+4}" x2="${mX+8}" y2="${y-4}" stroke="#e8eaf0" stroke-width="0.5"/>`);
+      y+=rH;});
+    let ry=gy+mi*rH;if(!fGY)fGY=ry;
+    svg.push(`<line x1="${rnX}" y1="${ry}" x2="${mX-15}" y2="${ry}" stroke="#e8eaf0" stroke-width="0.7"/>`);
+    svg.push(`<ellipse cx="${rnX+50}" cy="${ry}" rx="6" ry="10" fill="none" stroke="#fb923c" stroke-width="0.7"/>`);
+    svg.push(`<text x="${rnX+30}" y="${ry-14}" fill="#fbbf24" font-size="7" text-anchor="middle">${g.rat}</text>`);
+    svg.push(`<text x="${rnX+30}" y="${ry+22}" fill="#34d399" font-size="6" text-anchor="middle">(${g.sen})</text>`);
+    if(g.ccts.length>1)svg.push(`<line x1="${mX-15}" y1="${gy}" x2="${mX-15}" y2="${gy+(g.ccts.length-1)*rH}" stroke="#e8eaf0" stroke-width="0.7"/>`);
+    y+=gH;});
+  if(fGY&&nY)svg.push(`<line x1="${rnX}" y1="${nY}" x2="${rnX}" y2="${y-gH}" stroke="#34d399" stroke-width="1"/>`);
+  let iY=fRY||50;
+  if(spd){svg.push(`<rect x="${rX-50}" y="${iY-8}" width="30" height="16" fill="none" stroke="#e8eaf0" stroke-width="0.7"/>`);svg.push(`<text x="${rX-35}" y="${iY+22}" fill="#e8eaf0" font-size="6" text-anchor="middle">SPD</text>`);svg.push(`<line x1="${rX}" y1="${iY}" x2="${rX-20}" y2="${iY}" stroke="#e8eaf0" stroke-width="0.7"/>`);}
+  let iSX=spd?rX-50:rX;
+  svg.push(`<line x1="${iSX}" y1="${iY}" x2="${iSX-40}" y2="${iY}" stroke="#e8eaf0" stroke-width="0.7"/>`);
+  svg.push(`<line x1="${iSX-40}" y1="${iY}" x2="${iSX-55}" y2="${iY-15}" stroke="#e8eaf0" stroke-width="0.7"/>`);
+  svg.push(`<line x1="${iSX-60}" y1="${iY}" x2="${iSX-100}" y2="${iY}" stroke="#e8eaf0" stroke-width="0.7"/>`);
+  svg.push(`<text x="${iSX-70}" y="${iY-8}" fill="#ff6b9d" font-size="7" text-anchor="middle">${s.inc}</text>`);
+  svg.push(`<text x="${iSX-100}" y="${iY+14}" fill="#8b90a0" font-size="4">${s.scbl}</text>`);
+  let H=y+20;
+  document.getElementById('pv').innerHTML=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svg.join('')}</svg>`;
+}
+
+// ============ DXF ENGINE ============
+const RH=425.9008475393348;
+const MBX=8954.466,TX=9971.901,RDX=6396.389,RNX=6992.495,SX=6396.361,IX=5117.522,NX=6694.427;
+const MYO=1171.227;
+const CM=431.906,CC=1018.178,CD=1349.234,CB=6352.665;
+const BOARD_PITCH=23000;
+
+const BK={
+JS_MCB:[{t:'L',x1:0,y1:0,x2:329.838,y2:0},{t:'L',x1:365.421,y1:59.765,x2:294.255,y2:-59.765},{t:'L',x1:606.48,y1:0,x2:1017.435,y2:0},{t:'L',x1:491.703,y1:71.613,x2:606.48,y2:0},{t:'L',x1:294.255,y1:59.765,x2:365.421,y2:-59.765}],
+'zw$8250':[{t:'L',x1:165.879,y1:235.76,x2:-163.048,y2:235.785},{t:'S',x1:-153.302,y1:169.37,x2:-172.804,y2:169.371,x3:-163.058,y3:110.864},{t:'L',x1:-163.048,y1:235.785,x2:-163.058,y2:110.864},{t:'P',c:1,v:[[145.953,-8.185],[147.644,-41.847],[151.78,-65.997],[160.166,-86.689],[165.855,-89.944],[171.544,-86.69],[179.933,-65.999],[184.073,-41.85],[185.769,-8.188],[184.078,25.474],[179.942,49.624],[171.556,70.316],[165.867,73.571],[160.178,70.317],[151.789,49.626],[147.649,25.477]]},{t:'L',x1:165.867,y1:73.571,x2:165.879,y2:235.76}],
+JS_RCD:[{t:'L',x1:1640.295,y1:-0.063,x2:1477.764,y2:162.467},{t:'L',x1:1315.258,y1:-0.039,x2:0,y2:0},{t:'L',x1:2558.077,y1:-0.091,x2:1640.295,y2:-0.063},{t:'L',x1:1315.258,y1:90.352,x2:1315.258,y2:-90.429},{t:'I',b:'zw$8250',x:1694.107,y:-0.063}],
+JS_RCD_WITH_NC:[{t:'L',x1:1374.027,y1:-0.055,x2:1211.496,y2:162.475},{t:'L',x1:1048.99,y1:-0.031,x2:0,y2:0},{t:'L',x1:2291.809,y1:-0.083,x2:1374.027,y2:-0.055},{t:'L',x1:1048.99,y1:90.359,x2:1048.99,y2:-90.421},{t:'I',b:'zw$8250',x:1427.839,y:-0.055}],
+JS_SPD:[{t:'L',x1:0,y1:0,x2:-637.361,y2:0},{t:'P',c:1,v:[[-1278.838,140.399],[-637.361,140.399],[-637.361,-140.399],[-1278.838,-140.399]]},{t:'P',c:0,v:[[-1142.676,-231.174],[-681.236,230.266],[-461.863,230.266]]},{t:'P',c:0,v:[[-1142.676,-231.174],[-1404.411,-231.174]]},{t:'T',x:-1196.142,y:-489.04,s:'SPD',h:200},{t:'L',x1:-1278.838,y1:0,x2:-1916.2,y2:0}],
+JS_MAIN_INCOMER:[{t:'L',x1:-1087.361,y1:0,x2:-3590.734,y2:0},{t:'P',c:0,v:[[-1087.361,0],[-1087.361,77.678],[-1087.361,-71.752]]},{t:'L',x1:0,y1:0,x2:-637.361,y2:0},{t:'P',c:0,v:[[-637.361,0],[-955.559,318.198]]}],
+JS_NC_CONTACTOR:[{t:'P',c:1,v:[[-171.119,-132.389],[171.119,-132.389],[171.119,-474.627],[-171.119,-474.627]]},{t:'P',c:0,v:[[0,-132.389],[0,132.389]]},{t:'T',x:-128.926,y:-400.513,s:'NC',h:150},{t:'P',c:0,v:[[0,-474.627],[0,-1006.522],[-492.667,-1006.522]]},{t:'P',c:0,v:[[-142.691,132.389],[142.691,132.389]]}],
+MAIN_TABLE:[{t:'T',x:167.206,y:-381.674,s:'RATING',h:95.828},{t:'T',x:262.494,y:-226.525,s:'MCB',h:95.828},{t:'T',x:902.135,y:-381.674,s:'No',h:95.828},{t:'L',x1:851.802,y1:-53.238,x2:851.802,y2:-479.138},{t:'L',x1:1170.557,y1:-53.238,x2:1170.557,y2:-479.138},{t:'T',x:882.656,y:-226.525,s:'CCT',h:95.828},{t:'T',x:2562.369,y:-317.543,s:'DESCRIPTION & LOCATION',h:95.828},{t:'T',x:5933.144,y:-317.543,s:'CABLE SIZE',h:95.828},{t:'P',c:1,v:[[5871.778,-53.238],[6830.055,-53.238],[6830.055,-479.138],[5871.778,-479.138]]},{t:'P',c:1,v:[[5759.725,-479.138],[1277.032,-479.138],[1277.032,-53.238],[5759.725,-53.238]]},{t:'P',c:1,v:[[851.802,-53.238],[1170.557,-53.238],[1170.557,-479.138],[851.802,-479.138]]},{t:'P',c:1,v:[[53.238,-53.238],[745.326,-53.238],[745.326,-479.138],[53.238,-479.138]]},{t:'P',c:1,v:[[0,0],[6883.292,0],[6883.292,-532.376],[0,-532.376]]},{t:'P',c:1,v:[[6883.292,-958.277],[0,-958.277],[0,-532.376],[6883.292,-532.376]]}],
+JS_TABLE_FILL:[{t:'P',c:1,v:[[0,212.95],[6883.292,212.95],[6883.292,-212.95],[0,-212.95]]},{t:'P',c:0,v:[[806.162,212.95],[806.162,-212.95]]},{t:'P',c:0,v:[[1230.194,212.95],[1230.194,-212.95]]},{t:'P',c:0,v:[[5822.037,212.95],[5822.037,-212.95]]}]};
+
+class D{
+  constructor(){this.e=[];this.b=new Set();this.h=0x200;}
+  nh(){return(this.h++).toString(16).toUpperCase();}
+  ins(n,x,y){this.b.add(n);if(BK[n])BK[n].forEach(e=>{if(e.t==='I')this.b.add(e.b);});this.e.push({t:'INS',n,x,y});}
+  ln(x1,y1,x2,y2){this.e.push({t:'LN',x1,y1,x2,y2});}
+  mt(x,y,h,s,a,w,r){a=a||5;w=w||3000;r=r||0;this.e.push({t:'MT',x,y,h,s,a,w,r});}
+  tx(x,y,h,s,r){r=r||0;this.e.push({t:'TX',x,y,h,s,r});}
+  pl(vs,c){this.e.push({t:'PL',vs,c});}
+  _be(e){let s='',h=this.nh();
+    if(e.t==='L')s+=`  0\nLINE\n  5\n${h}\n100\nAcDbEntity\n  8\n0\n100\nAcDbLine\n 10\n${e.x1}\n 20\n${e.y1}\n 30\n0.0\n 11\n${e.x2}\n 21\n${e.y2}\n 31\n0.0\n`;
+    else if(e.t==='P'){let v=e.v;s+=`  0\nLWPOLYLINE\n  5\n${h}\n100\nAcDbEntity\n  8\n0\n100\nAcDbPolyline\n 90\n${v.length}\n 70\n${e.c||0}\n 43\n0.0\n`;v.forEach(p=>{s+=` 10\n${p[0]}\n 20\n${p[1]}\n`;});}
+    else if(e.t==='T')s+=`  0\nTEXT\n  5\n${h}\n100\nAcDbEntity\n  8\n0\n100\nAcDbText\n 10\n${e.x}\n 20\n${e.y}\n 30\n0.0\n 40\n${e.h}\n  1\n${e.s}\n100\nAcDbText\n`;
+    else if(e.t==='S')s+=`  0\nSOLID\n  5\n${h}\n100\nAcDbEntity\n  8\n0\n100\nAcDbTrace\n 10\n${e.x1}\n 20\n${e.y1}\n 30\n0.0\n 11\n${e.x2}\n 21\n${e.y2}\n 31\n0.0\n 12\n${e.x3}\n 22\n${e.y3}\n 32\n0.0\n 13\n${e.x3}\n 23\n${e.y3}\n 33\n0.0\n`;
+    else if(e.t==='I')s+=`  0\nINSERT\n  5\n${h}\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockReference\n  2\n${e.b}\n 10\n${e.x}\n 20\n${e.y}\n 30\n0.0\n`;
+    return s;}
+  build(){let d='';
+    d+='  0\nSECTION\n  2\nHEADER\n  9\n$ACADVER\n  1\nAC1027\n  9\n$DWGCODEPAGE\n  3\nANSI_1252\n  9\n$INSBASE\n 10\n0.0\n 20\n0.0\n 30\n0.0\n  9\n$TEXTSIZE\n 40\n100.0\n  9\n$TEXTSTYLE\n  7\nStandard\n  9\n$CLAYER\n  8\n0\n  9\n$CELTYPE\n  6\nByLayer\n  9\n$CECOLOR\n 62\n256\n  0\nENDSEC\n';
+    d+='  0\nSECTION\n  2\nCLASSES\n  0\nENDSEC\n';
+    d+='  0\nSECTION\n  2\nTABLES\n';
+    d+=`  0\nTABLE\n  2\nVPORT\n  5\n8\n100\nAcDbSymbolTable\n 70\n1\n  0\nVPORT\n  5\n${this.nh()}\n100\nAcDbSymbolTableRecord\n100\nAcDbViewportTableRecord\n  2\n*Active\n 70\n0\n 10\n0.0\n 20\n0.0\n 11\n1.0\n 21\n1.0\n 12\n0.0\n 22\n0.0\n 40\n30000.0\n 41\n2.0\n 42\n50.0\n 43\n0.0\n 44\n0.0\n 50\n0.0\n 51\n0.0\n 71\n0\n 72\n1000\n 73\n1\n 74\n3\n 75\n0\n 76\n0\n  0\nENDTAB\n`;
+    d+=`  0\nTABLE\n  2\nLTYPE\n  5\n5\n100\nAcDbSymbolTable\n 70\n3\n  0\nLTYPE\n  5\n14\n100\nAcDbSymbolTableRecord\n100\nAcDbLinetypeTableRecord\n  2\nByLayer\n 70\n0\n  3\n\n 72\n65\n 73\n0\n 40\n0.0\n  0\nLTYPE\n  5\n15\n100\nAcDbSymbolTableRecord\n100\nAcDbLinetypeTableRecord\n  2\nByBlock\n 70\n0\n  3\n\n 72\n65\n 73\n0\n 40\n0.0\n  0\nLTYPE\n  5\n16\n100\nAcDbSymbolTableRecord\n100\nAcDbLinetypeTableRecord\n  2\nContinuous\n 70\n0\n  3\nSolid line\n 72\n65\n 73\n0\n 40\n0.0\n  0\nENDTAB\n`;
+    d+=`  0\nTABLE\n  2\nLAYER\n  5\n2\n100\nAcDbSymbolTable\n 70\n1\n  0\nLAYER\n  5\n10\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n  2\n0\n 70\n0\n 62\n7\n  6\nContinuous\n370\n-3\n390\nF\n  0\nENDTAB\n`;
+    d+=`  0\nTABLE\n  2\nSTYLE\n  5\n3\n100\nAcDbSymbolTable\n 70\n1\n  0\nSTYLE\n  5\n11\n100\nAcDbSymbolTableRecord\n100\nAcDbTextStyleTableRecord\n  2\nStandard\n 70\n0\n 40\n0.0\n 41\n1.0\n 50\n0.0\n 71\n0\n 42\n100.0\n  3\narial.ttf\n  4\n\n  0\nENDTAB\n`;
+    d+=`  0\nTABLE\n  2\nAPPID\n  5\n9\n100\nAcDbSymbolTable\n 70\n1\n  0\nAPPID\n  5\n12\n100\nAcDbSymbolTableRecord\n100\nAcDbRegAppTableRecord\n  2\nACAD\n 70\n0\n  0\nENDTAB\n`;
+    d+=`  0\nTABLE\n  2\nBLOCK_RECORD\n  5\n1\n100\nAcDbSymbolTable\n 70\n0\n  0\nBLOCK_RECORD\n  5\n1F\n100\nAcDbSymbolTableRecord\n100\nAcDbBlockTableRecord\n  2\n*Model_Space\n 70\n0\n  0\nBLOCK_RECORD\n  5\n1B\n100\nAcDbSymbolTableRecord\n100\nAcDbBlockTableRecord\n  2\n*Paper_Space\n 70\n0\n`;
+    this.b.forEach(n=>{d+=`  0\nBLOCK_RECORD\n  5\n${this.nh()}\n100\nAcDbSymbolTableRecord\n100\nAcDbBlockTableRecord\n  2\n${n}\n 70\n0\n`;});
+    d+='  0\nENDTAB\n  0\nENDSEC\n  0\nSECTION\n  2\nBLOCKS\n';
+    d+=`  0\nBLOCK\n  5\n20\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockBegin\n  2\n*Model_Space\n 70\n0\n 10\n0.0\n 20\n0.0\n 30\n0.0\n  3\n*Model_Space\n  1\n\n  0\nENDBLK\n  5\n21\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockEnd\n`;
+    d+=`  0\nBLOCK\n  5\n1C\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockBegin\n  2\n*Paper_Space\n 70\n0\n 10\n0.0\n 20\n0.0\n 30\n0.0\n  3\n*Paper_Space\n  1\n\n  0\nENDBLK\n  5\n1D\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockEnd\n`;
+    this.b.forEach(n=>{if(!BK[n])return;d+=`  0\nBLOCK\n  5\n${this.nh()}\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockBegin\n  2\n${n}\n 70\n0\n 10\n0.0\n 20\n0.0\n 30\n0.0\n  3\n${n}\n  1\n\n`;BK[n].forEach(e=>{d+=this._be(e);});d+=`  0\nENDBLK\n  5\n${this.nh()}\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockEnd\n`;});
+    d+='  0\nENDSEC\n  0\nSECTION\n  2\nENTITIES\n';
+    this.e.forEach(e=>{let h=this.nh();
+      if(e.t==='INS')d+=`  0\nINSERT\n  5\n${h}\n330\n1F\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockReference\n  2\n${e.n}\n 10\n${e.x}\n 20\n${e.y}\n 30\n0.0\n`;
+      else if(e.t==='LN')d+=`  0\nLINE\n  5\n${h}\n330\n1F\n100\nAcDbEntity\n  8\n0\n100\nAcDbLine\n 10\n${e.x1}\n 20\n${e.y1}\n 30\n0.0\n 11\n${e.x2}\n 21\n${e.y2}\n 31\n0.0\n`;
+      else if(e.t==='MT'){d+=`  0\nMTEXT\n  5\n${h}\n330\n1F\n100\nAcDbEntity\n  8\n0\n100\nAcDbMText\n 10\n${e.x}\n 20\n${e.y}\n 30\n0.0\n 40\n${e.h}\n 41\n${e.w}\n 71\n${e.a}\n 72\n5\n`;if(e.r)d+=` 50\n${e.r}\n 11\n${Math.cos(e.r*Math.PI/180)}\n 21\n${Math.sin(e.r*Math.PI/180)}\n 31\n0.0\n`;d+=`  1\n${e.s}\n 73\n1\n 44\n1.0\n`;}
+      else if(e.t==='TX'){d+=`  0\nTEXT\n  5\n${h}\n330\n1F\n100\nAcDbEntity\n  8\n0\n100\nAcDbText\n 10\n${e.x}\n 20\n${e.y}\n 30\n0.0\n 40\n${e.h}\n  1\n${e.s}\n`;if(e.r)d+=` 50\n${e.r}\n`;d+=` 41\n0.7\n100\nAcDbText\n`;}
+      else if(e.t==='PL'){d+=`  0\nLWPOLYLINE\n  5\n${h}\n330\n1F\n100\nAcDbEntity\n  8\n0\n100\nAcDbPolyline\n 90\n${e.vs.length}\n 70\n${e.c||0}\n 43\n0.0\n`;e.vs.forEach(v=>{d+=` 10\n${v[0]}\n 20\n${v[1]}\n`;});}
+    });
+    d+='  0\nENDSEC\n  0\nSECTION\n  2\nOBJECTS\n  0\nDICTIONARY\n  5\nC\n100\nAcDbDictionary\n281\n1\n  0\nENDSEC\n  0\nEOF\n';
+    return d;}
+}
+
+function genBoard(brd,d,xOff){
+  let s=brd.bs,G=brd.groups;
+  let nc=s.nc,spd=s.spd,iR=s.inc,nR=s.ncr,sC=s.scbl;
+  let cG=G.filter(g=>!nc||g.side==='ceb'),gG=nc?G.filter(g=>g.side==='genset'):[];
+  let tot=G.reduce((x,g)=>x+g.ccts.length,0);
+  if(!tot)return false;
+  let sp=Math.max(0,G.length-1);
+  if(nc&&gG.length>0)sp+=2;
+  let sY=(tot+sp)*RH+5000,cY=sY;
+  let ox=xOff;
+  d.ins('MAIN_TABLE',TX+ox,cY+MYO);
+  let topY=cY,rPs=[];
+  cG.forEach((g,gi)=>{
+    let gY=cY,mi=Math.floor(g.ccts.length/2);
+    g.ccts.forEach(c=>{
+      d.ins('JS_TABLE_FILL',TX+ox,cY);d.ins('JS_MCB',MBX+ox,cY);
+      d.mt(TX+CM+ox,cY,100,c.mcb,5,307.5);d.mt(TX+CC+ox,cY,100,c.cct,5,307.5);
+      d.mt(TX+CD+ox,cY,100,c.desc,4,1427.1);
+      let cs=c.cable.split(' '),co=cs[0],sz=(cs[1]||'').replace('mm2','');
+      d.mt(TX+CB+ox,cY,100,c.ctype+'\\P\\A1;'+co+' '+sz+'mm{\\H0.7x;\\S2^ ;}',5,1282.6);
+      cY-=RH;});
+    if(g.ccts.length===1){d.ins('JS_TABLE_FILL',TX+ox,cY);cY-=RH;}
+    let rY=gY-mi*RH;d.ins('JS_RCD',RDX+ox,rY);rPs.push({y:rY});
+    d.mt(RDX+1613+ox,rY+379,150,g.rat,5,1125.9);d.mt(RDX+1608+ox,rY-221,150,'('+g.sen+')',5,1125.9);
+    if(g.ccts.length>1)d.pl([[MBX+ox,gY],[MBX+ox,gY-(g.ccts.length-1)*RH]],0);
+    if(gi<cG.length-1||(nc&&gG.length>0)){d.ins('JS_TABLE_FILL',TX+ox,cY);cY-=RH;}
+  });
+  let nY=null;
+  if(nc&&gG.length>0){
+    d.ins('JS_TABLE_FILL',TX+ox,cY);cY-=RH;
+    nY=cY;d.ins('JS_NC_CONTACTOR',NX+ox,nY);
+    d.mt(NX+5+ox,nY+590,150,nR,5,1125.9,90);
+    d.mt(NX-1114+ox,nY-1000,150,'Control Cable To Genset',5,1125.9);
+    d.pl([[RDX+ox,nY],[RNX+ox,nY]],0);
+    d.ins('JS_TABLE_FILL',TX+ox,cY);cY-=RH;
+  }
+  let gPs=[];
+  gG.forEach((g,gi)=>{
+    let gY=cY,mi=Math.floor(g.ccts.length/2);
+    g.ccts.forEach(c=>{
+      d.ins('JS_TABLE_FILL',TX+ox,cY);d.ins('JS_MCB',MBX+ox,cY);
+      d.mt(TX+CM+ox,cY,100,c.mcb,5,307.5);d.mt(TX+CC+ox,cY,100,c.cct,5,307.5);
+      d.mt(TX+CD+ox,cY,100,c.desc,4,1427.1);
+      let cs=c.cable.split(' '),co=cs[0],sz=(cs[1]||'').replace('mm2','');
+      d.mt(TX+CB+ox,cY,100,c.ctype+'\\P\\A1;'+co+' '+sz+'mm{\\H0.7x;\\S2^ ;}',5,1282.6);
+      cY-=RH;});
+    let rY=gY-mi*RH;d.ins('JS_RCD_WITH_NC',RNX+ox,rY);gPs.push({y:rY});
+    d.mt(RNX+1347+ox,rY+379,150,g.rat,5,1125.9);d.mt(RNX+1341+ox,rY-221,150,'('+g.sen+')',5,1125.9);
+    if(g.ccts.length>1)d.pl([[MBX+ox,gY],[MBX+ox,gY-(g.ccts.length-1)*RH]],0);
+    if(g.ccts.length===1){d.ins('JS_TABLE_FILL',TX+ox,cY);cY-=RH;}
+    if(gi<gG.length-1){d.ins('JS_TABLE_FILL',TX+ox,cY);cY-=RH;}
+  });
+  let botY=cY+RH;
+  if(rPs.length>0){let t=rPs[0].y,b=nY||rPs[rPs.length-1].y;d.pl([[RDX+ox,t],[RDX+ox,b]],0);}
+  if(gPs.length>0){let t=gPs[0].y,b=gPs[gPs.length-1].y;if(nY&&t<nY)t=nY;d.pl([[RNX+ox,t],[RNX+ox,b]],0);}
+  let midY=(topY+botY)/2;
+  if(spd)d.ins('JS_SPD',SX+ox,midY);
+  d.ins('JS_MAIN_INCOMER',IX+ox,midY);
+  d.mt(IX-1045+ox,midY+454,150,iR,5,1125.9);
+  let sf=sC.replace(/(\d+)mm2/,'$1mm{\\H0.7x;\\S2^ ;}').replace(/ Cu /,'\\PCu ');
+  d.mt(IX-1330+ox,midY-416,150,sf,5,3639.6);
+  if(rPs.length>0&&midY>rPs[0].y){d.pl([[RDX+ox,midY],[RDX+ox,rPs[0].y]],0);}
+  return true;
+}
+
+function dlDXF(d,name){
+  let c=d.build(),bl=new Blob([c],{type:'text/plain'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(bl);a.download=name.replace(/ /g,'_')+'.dxf';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(a.href);
+}
+
+function exportActive(){
+  let brd=BOARDS[AB];
+  let tot=brd.groups.reduce((s,g)=>s+g.ccts.length,0);
+  if(!tot){alert('Add circuits to this board first.');return;}
+  let d=new D();genBoard(brd,d,0);dlDXF(d,brd.bs.name);
+}
+
+function exportAll(){
+  let empty=BOARDS.filter(b=>b.groups.reduce((s,g)=>s+g.ccts.length,0)===0);
+  if(empty.length>0){
+    let names=empty.map(b=>'"'+b.bs.name+'"').join(', ');
+    if(!confirm(empty.length+' board(s) have no circuits: '+names+'\nThey will be skipped. Continue?'))return;
+  }
+  let hasAny=BOARDS.some(b=>b.groups.reduce((s,g)=>s+g.ccts.length,0)>0);
+  if(!hasAny){alert('No boards have circuits.');return;}
+  let d=new D(),placed=0;
+  BOARDS.forEach(brd=>{let ok=genBoard(brd,d,placed*BOARD_PITCH);if(ok)placed++;});
+  dlDXF(d,'All_Boards');
+}
+</script>
+</body>
+</html>
