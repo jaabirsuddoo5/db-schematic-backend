@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DB Schematic — Admin</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{--bg:#0f1117;--s:#1a1d27;--s2:#232733;--bd:#2e3345;--t:#e8eaf0;--td:#8b90a0;--ac:#4a9eff;--gn:#34d399;--rd:#f87171;--r:8px;--pur:#7c5aff;--warn:#fbbf24}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t);min-height:100vh}
+
+/* LOGIN */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{background:var(--s);border:1px solid var(--bd);border-radius:16px;padding:40px;width:100%;max-width:360px;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.login-logo{text-align:center;margin-bottom:28px}
+.login-logo h1{font-size:20px;font-weight:700}.login-logo h1 span{color:var(--ac)}
+.login-logo p{font-size:11px;color:var(--td);margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.lf{margin-bottom:14px}
+.lf label{display:block;font-size:10px;font-weight:600;color:var(--td);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+.lf input{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:7px;padding:9px 12px;color:var(--t);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:.15s}
+.lf input:focus{border-color:var(--ac)}
+.err{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);border-radius:6px;padding:9px 12px;font-size:12px;color:var(--rd);margin-bottom:14px;display:none}
+.err.show{display:block}
+.btn-login{width:100%;padding:11px;font-size:13px;font-weight:700;background:linear-gradient(135deg,var(--ac),var(--pur));color:#fff;border:none;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.2s}
+.btn-login:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(74,158,255,.3)}
+.btn-login:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* APP */
+.app{display:none}
+.hdr{background:var(--s);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+.hdr h1{font-size:16px;font-weight:700}.hdr h1 span{color:var(--ac)}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10px;background:rgba(124,90,255,.15);color:var(--pur);border:1px solid rgba(124,90,255,.3);padding:3px 8px;border-radius:4px}
+.btn-sm{padding:5px 12px;font-size:11px;font-weight:600;background:transparent;color:var(--td);border:1px solid var(--bd);border-radius:5px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.btn-sm:hover{border-color:var(--rd);color:var(--rd)}
+
+.main{max-width:1100px;margin:0 auto;padding:24px}
+
+/* STATS ROW */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat{background:var(--s);border:1px solid var(--bd);border-radius:var(--r);padding:16px 20px}
+.stat .val{font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.stat .lbl{font-size:11px;color:var(--td);margin-top:2px;text-transform:uppercase;letter-spacing:.3px}
+.stat.green .val{color:var(--gn)}
+.stat.red .val{color:var(--rd)}
+.stat.warn .val{color:var(--warn)}
+.stat.blue .val{color:var(--ac)}
+
+/* PANEL */
+.panel{background:var(--s);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;margin-bottom:20px}
+.panel-h{background:var(--s2);padding:12px 16px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--td);border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between}
+.panel-b{padding:16px}
+
+/* CREATE USER FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:10px;font-weight:600;color:var(--td);text-transform:uppercase;letter-spacing:.3px}
+.fg input{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:8px 10px;color:var(--t);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;transition:.15s}
+.fg input:focus{border-color:var(--ac)}
+.form-actions{display:flex;align-items:center;gap:10px;margin-top:4px}
+.btn-create{padding:9px 20px;font-size:12px;font-weight:700;background:linear-gradient(135deg,var(--ac),var(--pur));color:#fff;border:none;border-radius:7px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.2s}
+.btn-create:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(74,158,255,.25)}
+.btn-create:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.form-msg{font-size:12px;padding:6px 10px;border-radius:5px;display:none}
+.form-msg.ok{display:block;background:rgba(52,211,153,.1);color:var(--gn);border:1px solid rgba(52,211,153,.3)}
+.form-msg.fail{display:block;background:rgba(248,113,113,.1);color:var(--rd);border:1px solid rgba(248,113,113,.3)}
+
+/* USER TABLE */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:10px;font-weight:600;color:var(--td);text-transform:uppercase;letter-spacing:.3px;padding:8px 12px;text-align:left;border-bottom:1px solid var(--bd)}
+.tbl td{padding:10px 12px;font-size:12px;border-bottom:1px solid rgba(46,51,69,.5);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,.02)}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;font-family:'JetBrains Mono',monospace}
+.pill.active{background:rgba(52,211,153,.12);color:var(--gn);border:1px solid rgba(52,211,153,.25)}
+.pill.expired{background:rgba(248,113,113,.12);color:var(--rd);border:1px solid rgba(248,113,113,.25)}
+.pill.suspended{background:rgba(251,191,36,.12);color:var(--warn);border:1px solid rgba(251,191,36,.25)}
+.mono{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--td)}
+.tbl-actions{display:flex;gap:6px}
+.btn-edit{padding:3px 10px;font-size:10px;font-weight:600;background:transparent;color:var(--ac);border:1px solid rgba(74,158,255,.3);border-radius:4px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.btn-edit:hover{background:rgba(74,158,255,.1)}
+.btn-del{padding:3px 10px;font-size:10px;font-weight:600;background:transparent;color:var(--rd);border:1px solid rgba(248,113,113,.3);border-radius:4px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.btn-del:hover{background:rgba(248,113,113,.1)}
+.btn-sus{padding:3px 10px;font-size:10px;font-weight:600;background:transparent;color:var(--warn);border:1px solid rgba(251,191,36,.3);border-radius:4px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.btn-sus:hover{background:rgba(251,191,36,.1)}
+.empty{text-align:center;padding:32px;color:var(--td);font-size:13px}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-bg.show{display:flex}
+.modal{background:var(--s);border:1px solid var(--bd);border-radius:12px;padding:24px;width:100%;max-width:460px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.modal h2{font-size:15px;font-weight:700;margin-bottom:18px}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.btn-save{padding:8px 20px;font-size:12px;font-weight:700;background:var(--ac);color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.btn-save:hover{background:#5aadff}
+.btn-cancel{padding:8px 16px;font-size:12px;font-weight:600;background:transparent;color:var(--td);border:1px solid var(--bd);border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.btn-cancel:hover{border-color:var(--t);color:var(--t)}
+.modal-msg{font-size:12px;padding:6px 10px;border-radius:5px;margin-bottom:12px;display:none}
+.modal-msg.ok{display:block;background:rgba(52,211,153,.1);color:var(--gn);border:1px solid rgba(52,211,153,.3)}
+.modal-msg.fail{display:block;background:rgba(248,113,113,.1);color:var(--rd);border:1px solid rgba(248,113,113,.3)}
+
+.refresh-btn{display:flex;align-items:center;gap:5px;padding:4px 10px;font-size:10px;font-weight:600;background:transparent;color:var(--td);border:1px solid var(--bd);border-radius:4px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.refresh-btn:hover{border-color:var(--ac);color:var(--ac)}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <h1><span>DB</span> Schematic</h1>
+      <p>Admin Panel</p>
+    </div>
+    <div class="err" id="loginErr"></div>
+    <div class="lf"><label>Admin Username</label><input type="text" id="adminUser" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="lf"><label>Admin Password</label><input type="password" id="adminPass" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn-login" id="loginBtn" onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="appScreen">
+  <div class="hdr">
+    <h1><span>DB</span> Schematic — Admin</h1>
+    <div class="hdr-right">
+      <span class="badge">ADMIN</span>
+      <button class="btn-sm" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+  <div class="main">
+
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat blue"><div class="val" id="statTotal">-</div><div class="lbl">Total Users</div></div>
+      <div class="stat green"><div class="val" id="statActive">-</div><div class="lbl">Active</div></div>
+      <div class="stat red"><div class="val" id="statExpired">-</div><div class="lbl">Expired</div></div>
+      <div class="stat warn"><div class="val" id="statSuspended">-</div><div class="lbl">Suspended</div></div>
+    </div>
+
+    <!-- CREATE USER -->
+    <div class="panel">
+      <div class="panel-h">Create New User</div>
+      <div class="panel-b">
+        <div class="form-grid">
+          <div class="fg"><label>Full Name</label><input type="text" id="cName" placeholder="John Smith"></div>
+          <div class="fg"><label>Username</label><input type="text" id="cUser" placeholder="johnsmith"></div>
+          <div class="fg"><label>Password</label><input type="password" id="cPass" placeholder="Secure password"></div>
+          <div class="fg"><label>Start Date</label><input type="date" id="cStart"></div>
+          <div class="fg"><label>End Date</label><input type="date" id="cEnd"></div>
+        </div>
+        <div class="form-actions" style="margin-top:14px">
+          <button class="btn-create" id="createBtn" onclick="createUser()">Create User</button>
+          <span class="form-msg" id="createMsg"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- USER LIST -->
+    <div class="panel">
+      <div class="panel-h">
+        <span>All Users</span>
+        <button class="refresh-btn" onclick="loadUsers()">&#8635; Refresh</button>
+      </div>
+      <div class="panel-b" style="padding:0">
+        <div id="userTable"><div class="empty">Loading...</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <h2>Edit User</h2>
+    <div class="modal-msg" id="editMsg"></div>
+    <div class="modal-grid">
+      <div class="fg"><label>Full Name</label><input type="text" id="eName"></div>
+      <div class="fg"><label>New Password</label><input type="password" id="ePass" placeholder="Leave blank to keep"></div>
+      <div class="fg"><label>Start Date</label><input type="date" id="eStart"></div>
+      <div class="fg"><label>End Date</label><input type="date" id="eEnd"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'https://db-schematic-backend.onrender.com';
+
+let ADMIN_CREDS = null;
+let EDIT_ID = null;
+
+// ── AUTH ──────────────────────────────────────
+async function doLogin() {
+  const user = document.getElementById('adminUser').value.trim();
+  const pass = document.getElementById('adminPass').value;
+  const err = document.getElementById('loginErr');
+  const btn = document.getElementById('loginBtn');
+  err.classList.remove('show');
+  if (!user || !pass) { showErr('Enter username and password.'); return; }
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  try {
+    // Test credentials by fetching users
+    const res = await fetch(API + '/api/users', {
+      headers: { 'Authorization': 'Basic ' + btoa(user + ':' + pass) }
+    });
+    if (res.status === 401 || res.status === 403) { showErr('Invalid admin credentials.'); return; }
+    if (!res.ok) { showErr('Server error. Try again.'); return; }
+    ADMIN_CREDS = btoa(user + ':' + pass);
+    sessionStorage.setItem('dbs_admin', ADMIN_CREDS);
+    startApp();
+  } catch (e) {
+    showErr('Cannot reach server.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Sign In';
+  }
+}
+
+function showErr(msg) {
+  const e = document.getElementById('loginErr');
+  e.textContent = msg; e.classList.add('show');
+}
+
+function doLogout() {
+  ADMIN_CREDS = null;
+  sessionStorage.removeItem('dbs_admin');
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('adminUser').value = '';
+  document.getElementById('adminPass').value = '';
+}
+
+function startApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display = 'block';
+  // Set default dates for create form
+  const today = new Date().toISOString().split('T')[0];
+  const nextYear = new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0];
+  document.getElementById('cStart').value = today;
+  document.getElementById('cEnd').value = nextYear;
+  loadUsers();
+}
+
+window.addEventListener('load', () => {
+  const saved = sessionStorage.getItem('dbs_admin');
+  if (saved) { ADMIN_CREDS = saved; startApp(); }
+});
+
+// ── API HELPERS ───────────────────────────────
+function authHeaders(json = false) {
+  const h = { 'Authorization': 'Basic ' + ADMIN_CREDS };
+  if (json) h['Content-Type'] = 'application/json';
+  return h;
+}
+
+// ── LOAD USERS ────────────────────────────────
+async function loadUsers() {
+  document.getElementById('userTable').innerHTML = '<div class="empty">Loading...</div>';
+  try {
+    const res = await fetch(API + '/api/users', { headers: authHeaders() });
+    if (!res.ok) throw new Error('Failed');
+    const users = await res.json();
+    updateStats(users);
+    renderTable(users);
+  } catch (e) {
+    document.getElementById('userTable').innerHTML = '<div class="empty" style="color:var(--rd)">Failed to load users.</div>';
+  }
+}
+
+function updateStats(users) {
+  const active = users.filter(u => u.active).length;
+  const expired = users.filter(u => !u.active && !u.suspended).length;
+  const suspended = users.filter(u => u.suspended).length;
+  document.getElementById('statTotal').textContent = users.length;
+  document.getElementById('statActive').textContent = active;
+  document.getElementById('statExpired').textContent = expired;
+  document.getElementById('statSuspended').textContent = suspended;
+}
+
+function renderTable(users) {
+  if (users.length === 0) {
+    document.getElementById('userTable').innerHTML = '<div class="empty">No users yet. Create one above.</div>';
+    return;
+  }
+  let h = `<table class="tbl">
+    <thead><tr>
+      <th>Name</th><th>Username</th><th>Start</th><th>End</th><th>Last Login</th><th>Status</th><th>Actions</th>
+    </tr></thead><tbody>`;
+  users.forEach(u => {
+    let pill, status;
+    if (u.suspended) { pill = 'suspended'; status = 'Suspended'; }
+    else if (u.active) { pill = 'active'; status = 'Active'; }
+    else { pill = 'expired'; status = 'Expired'; }
+    const lastLogin = u.lastLogin ? new Date(u.lastLogin).toLocaleDateString() : 'Never';
+    h += `<tr>
+      <td style="font-weight:600">${esc(u.name)}</td>
+      <td class="mono">${esc(u.username)}</td>
+      <td class="mono">${u.startDate}</td>
+      <td class="mono">${u.endDate}</td>
+      <td class="mono">${lastLogin}</td>
+      <td><span class="pill ${pill}">${status}</span></td>
+      <td><div class="tbl-actions">
+        <button class="btn-edit" onclick="openEdit('${u.id}','${esc(u.name)}','${u.startDate}','${u.endDate}')">Edit</button>
+        <button class="btn-sus" onclick="toggleSuspend('${u.id}',${u.suspended})">${u.suspended ? 'Unsuspend' : 'Suspend'}</button>
+        <button class="btn-del" onclick="deleteUser('${u.id}','${esc(u.name)}')">Delete</button>
+      </div></td>
+    </tr>`;
+  });
+  h += '</tbody></table>';
+  document.getElementById('userTable').innerHTML = h;
+}
+
+// ── CREATE USER ───────────────────────────────
+async function createUser() {
+  const name = document.getElementById('cName').value.trim();
+  const username = document.getElementById('cUser').value.trim();
+  const password = document.getElementById('cPass').value;
+  const startDate = document.getElementById('cStart').value;
+  const endDate = document.getElementById('cEnd').value;
+  const msg = document.getElementById('createMsg');
+  const btn = document.getElementById('createBtn');
+  msg.className = 'form-msg'; msg.style.display = 'none';
+  if (!name || !username || !password || !startDate || !endDate) {
+    msg.textContent = 'All fields required.'; msg.className = 'form-msg fail'; return;
+  }
+  btn.disabled = true; btn.textContent = 'Creating...';
+  try {
+    const res = await fetch(API + '/api/users', {
+      method: 'POST',
+      headers: authHeaders(true),
+      body: JSON.stringify({ name, username, password, startDate, endDate })
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.textContent = data.error || 'Failed.'; msg.className = 'form-msg fail'; return; }
+    msg.textContent = `User "${data.username}" created successfully.`;
+    msg.className = 'form-msg ok';
+    document.getElementById('cName').value = '';
+    document.getElementById('cUser').value = '';
+    document.getElementById('cPass').value = '';
+    loadUsers();
+  } catch (e) {
+    msg.textContent = 'Server error.'; msg.className = 'form-msg fail';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Create User';
+  }
+}
+
+// ── EDIT USER ─────────────────────────────────
+function openEdit(id, name, startDate, endDate) {
+  EDIT_ID = id;
+  document.getElementById('eName').value = name;
+  document.getElementById('ePass').value = '';
+  document.getElementById('eStart').value = startDate;
+  document.getElementById('eEnd').value = endDate;
+  document.getElementById('editMsg').className = 'modal-msg';
+  document.getElementById('editModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.remove('show');
+  EDIT_ID = null;
+}
+
+async function saveEdit() {
+  const name = document.getElementById('eName').value.trim();
+  const password = document.getElementById('ePass').value;
+  const startDate = document.getElementById('eStart').value;
+  const endDate = document.getElementById('eEnd').value;
+  const msg = document.getElementById('editMsg');
+  msg.className = 'modal-msg';
+  if (!name || !startDate || !endDate) { msg.textContent = 'Name and dates required.'; msg.className = 'modal-msg fail'; return; }
+  const body = { name, startDate, endDate };
+  if (password) body.password = password;
+  try {
+    const res = await fetch(API + '/api/users/' + EDIT_ID, {
+      method: 'PUT',
+      headers: authHeaders(true),
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.textContent = data.error || 'Failed.'; msg.className = 'modal-msg fail'; return; }
+    closeModal();
+    loadUsers();
+  } catch (e) {
+    msg.textContent = 'Server error.'; msg.className = 'modal-msg fail';
+  }
+}
+
+// ── SUSPEND / UNSUSPEND ───────────────────────
+async function toggleSuspend(id, isSuspended) {
+  const action = isSuspended ? 'unsuspend' : 'suspend';
+  if (!confirm(`${action.charAt(0).toUpperCase() + action.slice(1)} this user?`)) return;
+  try {
+    await fetch(API + '/api/users/' + id, {
+      method: 'PUT',
+      headers: authHeaders(true),
+      body: JSON.stringify({ suspended: !isSuspended })
+    });
+    loadUsers();
+  } catch (e) { alert('Server error.'); }
+}
+
+// ── DELETE USER ───────────────────────────────
+async function deleteUser(id, name) {
+  if (!confirm(`Delete user "${name}"? This cannot be undone.`)) return;
+  try {
+    await fetch(API + '/api/users/' + id, {
+      method: 'DELETE',
+      headers: authHeaders()
+    });
+    loadUsers();
+  } catch (e) { alert('Server error.'); }
+}
+
+// ── HELPERS ───────────────────────────────────
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+// Close modal on background click
+document.getElementById('editModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
